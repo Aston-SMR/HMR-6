@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>HMR Card Counting</title>
+
+<style>
+:root{
+--bg:#050505;
+--gold:#f5d06f;
+--line:#3a2c12;
+--text:#f7e7b3;
+--muted:#bba676;
+--blue:#60a5fa;
+--red:#f87171;
+--green:#34d399;
+--orange:#fb923c;
+--purple:#c084fc;
+}
+
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#000;
+font-family:Arial,"Microsoft JhengHei",sans-serif;
+color:var(--text);
+}
+
+.app{
+max-width:900px;
+margin:auto;
+padding:8px;
+display:grid;
+gap:8px;
+}
+
+.panel{
+background:#111;
+border:1px solid var(--line);
+border-radius:16px;
+padding:10px;
+}
+
+.logo{
+text-align:center;
+font-size:22px;
+font-weight:900;
+color:var(--gold);
+}
+
+.top{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px;
+}
+
+.side-title{
+text-align:center;
+font-size:18px;
+font-weight:900;
+margin-bottom:8px;
+}
+
+.card-grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:6px;
+}
+
+.card{
+height:58px;
+border-radius:12px;
+border:1px solid #5a4319;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:20px;
+font-weight:900;
+background:#1b1b1b;
+cursor:pointer;
+}
+
+.card.span2{
+grid-column:1 / span 2;
+}
+
+.card.empty::after{
+color:#777;
+font-size:12px;
+}
+
+.p1.empty::after{content:"P1"}
+.p2.empty::after{content:"P2"}
+.p3.empty::after{content:"P3"}
+.b1.empty::after{content:"B1"}
+.b2.empty::after{content:"B2"}
+.b3.empty::after{content:"B3"}
+
+.active{
+border-color:var(--gold);
+box-shadow:0 0 10px rgba(245,208,111,.3);
+}
+
+.info{
+display:grid;
+grid-template-columns:70px 70px 1fr auto auto;
+gap:6px;
+align-items:center;
+}
+
+.badge{
+padding:8px;
+border-radius:999px;
+font-weight:900;
+text-align:center;
+}
+
+.player{background:#172554;color:#60a5fa}
+.banker{background:#450a0a;color:#f87171}
+
+.winner{
+font-size:20px;
+font-weight:900;
+text-align:center;
+}
+
+.btn{
+border:none;
+border-radius:10px;
+padding:8px 12px;
+font-weight:900;
+cursor:pointer;
+}
+
+.gold{
+background:linear-gradient(#f5d06f,#c89b3c);
+}
+
+.gray{
+background:#aaa;
+}
+
+.redbtn{
+background:#dc2626;
+color:#fff;
+}
+
+.predict-main{
+font-size:24px;
+font-weight:900;
+line-height:1.2;
+}
+
+.predict-meta{
+font-size:12px;
+margin-top:4px;
+color:#d6bf8b;
+line-height:1.3;
+white-space:nowrap;
+overflow:hidden;
+text-overflow:ellipsis;
+}
+
+.stats{
+margin-top:8px;
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:6px;
+}
+
+.stat{
+border:1px solid #4a3717;
+border-radius:12px;
+padding:8px;
+text-align:center;
+background:#191919;
+}
+
+.stat-name{
+font-size:12px;
+}
+
+.stat-rate{
+font-size:18px;
+font-weight:900;
+margin-top:4px;
+}
+
+.keys{
+display:grid;
+grid-template-columns:repeat(7,1fr);
+gap:5px;
+}
+
+.key{
+height:42px;
+border:none;
+border-radius:10px;
+background:#222;
+color:#f5d06f;
+font-size:16px;
+font-weight:900;
+cursor:pointer;
+}
+
+.history-list{
+display:flex;
+flex-direction:column;
+gap:6px;
+}
+
+.h-item{
+border:1px solid #4a3717;
+border-radius:12px;
+padding:8px;
+background:#171717;
+}
+
+.h-top{
+font-size:11px;
+color:#aaa;
+margin-bottom:5px;
+}
+
+.h-grid{
+display:grid;
+grid-template-columns:90px 1fr 80px;
+gap:6px;
+align-items:center;
+}
+
+.h-cards{
+font-size:12px;
+line-height:1.4;
+}
+
+.h-mtr{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:5px;
+}
+
+.h-box{
+border-radius:10px;
+padding:7px 3px;
+font-size:11px;
+font-weight:900;
+text-align:center;
+color:#111;
+}
+
+.hit{background:#22c55e}
+.miss{background:#dc2626}
+.wait{background:#64748b}
+
+.result{
+border-radius:999px;
+padding:10px 4px;
+font-size:12px;
+font-weight:900;
+text-align:center;
+color:#111;
+}
+
+@media(max-width:700px){
+
+.predict-main{
+font-size:17px;
+}
+
+.predict-meta{
+font-size:10px;
+}
+
+.h-grid{
+grid-template-columns:70px 1fr 55px;
+}
+
+.h-box{
+font-size:9px;
+padding:6px 2px;
+}
+
+.result{
+font-size:10px;
+}
+
+.key{
+height:36px;
+font-size:13px;
+}
+
+.card{
+height:50px;
+font-size:17px;
+}
+
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<div class="panel logo">
+HMR Card Counting
+</div>
+
+<div class="top">
+
+<div class="panel">
+<div class="side-title">PLAYER</div>
+
+<div class="card-grid">
+<div class="card empty p1" data-index="0"></div>
+<div class="card empty p2" data-index="1"></div>
+<div class="card empty p3 span2" data-index="4"></div>
+</div>
+</div>
+
+<div class="panel">
+<div class="side-title">BANKER</div>
+
+<div class="card-grid">
+<div class="card empty b1" data-index="2"></div>
+<div class="card empty b2" data-index="3"></div>
+<div class="card empty b3 span2" data-index="5"></div>
+</div>
+</div>
+
+</div>
+
+<div class="panel">
+
+<div class="info">
+
+<div class="badge player" id="playerScore">閒 0</div>
+<div class="badge banker" id="bankerScore">莊 0</div>
+
+<div class="winner" id="winnerText">和局</div>
+
+<button class="btn gold" id="nextBtn">下一局</button>
+<button class="btn gray" id="clearBtn">清除</button>
+
+</div>
+
+</div>
+
+<div class="panel">
+
+<div class="predict-main" id="predictMain">
+M:-　R:-　H:-
+</div>
+
+<div class="predict-meta" id="predictMeta">
+M點差:-/公牌:-｜R尾數:-/翻邊:-｜H值:-
+</div>
+
+<div class="stats">
+
+<div class="stat">
+<div class="stat-name">M勝率</div>
+<div class="stat-rate" id="mRate">0%</div>
+</div>
+
+<div class="stat">
+<div class="stat-name">R勝率</div>
+<div class="stat-rate" id="rRate">0%</div>
+</div>
+
+<div class="stat">
+<div class="stat-name">H勝率</div>
+<div class="stat-rate" id="hRate">0%</div>
+</div>
+
+</div>
+
+</div>
+
+<div class="panel">
+
+<div class="keys" id="keys"></div>
+
+</div>
+
+<div class="panel">
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+<div style="font-weight:900">歷史紀錄</div>
+<button class="btn redbtn" id="clearHistory">清除歷史</button>
+</div>
+
+<div class="history-list" id="historyList"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const cards=["A","2","3","4","5","6","7","8","9","10","J","Q","K"]
+
+const keys=document.getElementById("keys")
+
+cards.forEach(c=>{
+const b=document.createElement("button")
+b.className="key"
+b.innerText=c
+b.onclick=()=>inputCard(c)
+keys.appendChild(b)
+})
+
+const skip=document.createElement("button")
+skip.className="key"
+skip.innerText="不補"
+skip.onclick=skipCard
+keys.appendChild(skip)
+
+let values=["","","","","",""]
+let step=0
+let selected=null
+let history=[]
+let pending=null
+
+const cells=[...document.querySelectorAll(".card")]
+
+function cardValue(c){
+
+if(!c)return 0
+if(c==="A")return 1
+if(["10","J","Q","K"].includes(c))return 0
+return Number(c)
+
+}
+
+function renderCards(){
+
+cells.forEach(c=>{
+
+const i=Number(c.dataset.index)
+
+c.innerText=values[i]
+
+if(values[i])c.classList.remove("empty")
+else c.classList.add("empty")
+
+c.classList.remove("active")
+
+if(selected===i)c.classList.add("active")
+
+})
+
+}
+
+cells.forEach(c=>{
+
+c.onclick=()=>{
+
+selected=Number(c.dataset.index)
+renderCards()
+
+}
+
+})
+
+function inputCard(card){
+
+if(selected!==null){
+
+values[selected]=card
+selected=null
+
+}else{
+
+if(step>=6)return
+
+const map=[0,1,2,3,4,5]
+
+values[map[step]]=card
+step++
+
+}
+
+renderAll()
+
+}
+
+function skipCard(){
+
+if(step>=6)return
+step++
+renderAll()
+
+}
+
+function total(a,b,c){
+
+return (cardValue(a)+cardValue(b)+cardValue(c))%10
+
+}
+
+function actualWinner(){
+
+const p=total(values[0],values[1],values[4])
+const b=total(values[2],values[3],values[5])
+
+if(p>b)return "閒"
+if(b>p)return "莊"
+return "和"
+
+}
+
+function evaluateM(){
+
+const p=
+cardValue(values[0])+
+cardValue(values[1])+
+cardValue(values[4])
+
+const b=
+cardValue(values[2])+
+cardValue(values[3])+
+cardValue(values[5])
+
+const diff=p-b
+
+const publicCount=
+values.filter(v=>["10","J","Q","K"].includes(v)).length
+
+const pub=publicCount%2===0?"正":"負"
+
+const pick=
+(diff>=0&&pub==="正")||
+(diff<0&&pub==="負")
+?"閒":"莊"
+
+return{
+pick,
+meta:`M點差:${diff}/公牌:${pub}`
+}
+
+}
+
+function evaluateR(){
+
+const p=
+(cardValue(values[0])+cardValue(values[1]))%10
+
+const b=
+(cardValue(values[2])+cardValue(values[3]))%10
+
+const tail=p+b
+
+const flip=
+(values[4]||values[5])?"是":"否"
+
+let pick=tail<=1?"閒":"莊"
+
+if(flip==="是"){
+pick=pick==="閒"?"莊":"閒"
+}
+
+return{
+pick,
+meta:`R尾數:${tail}/翻邊:${flip}`
+}
+
+}
+
+function pairDiff(a,b){
+
+return Math.abs(cardValue(a)-cardValue(b))
+
+}
+
+function evaluateH(){
+
+const p=pairDiff(values[0],values[1])
+const b=pairDiff(values[2],values[3])
+
+let v=Math.abs(p-b)
+
+const has5=values[4]
+const has6=values[5]
+
+if(!has5&&!has6){
+
+v=v/2
+v=v/2
+
+}else{
+
+let p3=0
+let b3=0
+
+if(has5)p3=cardValue(values[4])/2
+if(has6)b3=cardValue(values[5])/2
+
+v=Math.abs(v-Math.abs(p3-b3))
+
+}
+
+while(v>3){
+v=v/2
+}
+
+let pick="莊"
+
+if(v<=2)pick="閒"
+
+return{
+pick,
+meta:`H值:${v}`
+}
+
+}
+
+function renderPredict(){
+
+if(pending){
+
+document.getElementById("predictMain").innerHTML=
+`M:${pending.m}　R:${pending.r}　H:${pending.h}`
+
+document.getElementById("predictMeta").innerHTML=
+pending.meta
+
+return
+}
+
+const m=evaluateM()
+const r=evaluateR()
+const h=evaluateH()
+
+document.getElementById("predictMain").innerHTML=
+`M:${m.pick}　R:${r.pick}　H:${h.pick}`
+
+document.getElementById("predictMeta").innerHTML=
+`${m.meta}｜${r.meta}｜${h.meta}`
+
+}
+
+function calcRate(type){
+
+const valid=history.filter(h=>h.actual!=="和")
+
+if(!valid.length)return 0
+
+const hit=
+valid.filter(h=>h[type]===h.actual).length
+
+return Math.round(hit/valid.length*100)
+
+}
+
+function renderRates(){
+
+document.getElementById("mRate").innerText=
+calcRate("m")+"%"
+
+document.getElementById("rRate").innerText=
+calcRate("r")+"%"
+
+document.getElementById("hRate").innerText=
+calcRate("h")+"%"
+
+}
+
+function renderScores(){
+
+const p=total(values[0],values[1],values[4])
+const b=total(values[2],values[3],values[5])
+
+document.getElementById("playerScore").innerText=`閒 ${p}`
+document.getElementById("bankerScore").innerText=`莊 ${b}`
+
+const w=actualWinner()
+
+const el=document.getElementById("winnerText")
+
+el.innerText=w==="和"?"和局":w+"贏"
+
+el.style.color=
+w==="閒"
+?"#60a5fa"
+:w==="莊"
+?"#f87171"
+:"#34d399"
+
+}
+
+function renderHistory(){
+
+const list=document.getElementById("historyList")
+
+if(!history.length){
+
+list.innerHTML="<div>尚無歷史紀錄</div>"
+return
+
+}
+
+list.innerHTML=history.map((h,i)=>{
+
+function box(v,a){
+
+let cls="wait"
+
+if(a!=="和"){
+cls=v===a?"hit":"miss"
+}
+
+return `<div class="h-box ${cls}">
+${v}
+</div>`
+
+}
+
+return`
+
+<div class="h-item">
+
+<div class="h-top">
+第${history.length-i}局
+</div>
+
+<div class="h-grid">
+
+<div class="h-cards">
+<div>閒:${h.p}</div>
+<div>莊:${h.b}</div>
+</div>
+
+<div class="h-mtr">
+
+${box(h.m,h.actual)}
+${box(h.r,h.actual)}
+${box(h.h,h.actual)}
+
+</div>
+
+<div class="result ${h.actual==="閒"?"hit":h.actual==="莊"?"miss":"wait"}">
+${h.actual}
+</div>
+
+</div>
+
+</div>
+
+`
+
+}).join("")
+
+}
+
+function renderAll(){
+
+renderCards()
+renderScores()
+renderPredict()
+renderRates()
+renderHistory()
+
+}
+
+document.getElementById("nextBtn").onclick=()=>{
+
+const m=evaluateM()
+const r=evaluateR()
+const h=evaluateH()
+
+const actual=actualWinner()
+
+if(pending){
+
+history.unshift({
+p:pending.p,
+b:pending.b,
+m:pending.m,
+r:pending.r,
+h:pending.h,
+actual
+})
+
+if(history.length>10){
+history.length=10
+}
+
+}
+
+pending={
+p:
+values.slice(0,2).join(" ")
++(values[4]?" "+values[4]:""),
+
+b:
+values.slice(2,4).join(" ")
++(values[5]?" "+values[5]:""),
+
+m:m.pick,
+r:r.pick,
+h:h.pick,
+meta:
+`${m.meta}｜${r.meta}｜${h.meta}`
+}
+
+values=["","","","","",""]
+step=0
+selected=null
+
+renderAll()
+
+}
+
+document.getElementById("clearBtn").onclick=()=>{
+
+values=["","","","","",""]
+step=0
+selected=null
+renderAll()
+
+}
+
+document.getElementById("clearHistory").onclick=()=>{
+
+history=[]
+pending=null
+renderAll()
+
+}
+
+renderAll()
+
+</script>
+</body>
+</html>
